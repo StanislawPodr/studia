@@ -1,0 +1,26 @@
+@model ArticleModel
+
+@{
+    ViewData["Title"] = "Szczegóły towaru";
+}
+
+<h1>Szczegóły towaru</h1>
+
+<dl class="row">
+    <dt class="col-sm-2">@Html.DisplayNameFor(model => model.Name)</dt>
+    <dd class="col-sm-10">@Html.DisplayFor(model => model.Name)</dd>
+
+    <dt class="col-sm-2">@Html.DisplayNameFor(model => model.Price)</dt>
+    <dd class="col-sm-10">@Html.DisplayFor(model => model.Price)</dd>
+
+    <dt class="col-sm-2">@Html.DisplayNameFor(model => model.ExpireDate)</dt>
+    <dd class="col-sm-10">@Html.DisplayFor(model => model.ExpireDate)</dd>
+
+    <dt class="col-sm-2">@Html.DisplayNameFor(model => model.ArticleCategory)</dt>
+    <dd class="col-sm-10">@Html.DisplayFor(model => model.ArticleCategory)</dd>
+</dl>
+
+<div>
+    <a asp-action="Edit" asp-route-id="@Model.Name" class="btn btn-primary">Edytuj</a>
+    <a asp-action="Index" class="btn btn-secondary">Powrót do listy</a>
+</div>

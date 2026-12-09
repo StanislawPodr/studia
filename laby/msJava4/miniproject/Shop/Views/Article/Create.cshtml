@@ -1,0 +1,47 @@
+@model ArticleModel
+
+@{
+    ViewData["Title"] = "Dodaj towar";
+}
+
+<h1>Dodaj towar</h1>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Price" class="form-label"></label>
+                <input asp-for="Price" class="form-control" />
+                <span asp-validation-for="Price" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ExpireDate" class="form-label"></label>
+                <input asp-for="ExpireDate" class="form-control" />
+                <span asp-validation-for="ExpireDate" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ArticleCategory" class="form-label"></label>
+                <select asp-for="ArticleCategory" class="form-select"
+                        asp-items="Html.GetEnumSelectList<ArticleModel.Category>()"></select>
+                <span asp-validation-for="ArticleCategory" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Dodaj</button>
+            <a asp-action="Index" class="btn btn-secondary">Anuluj</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}
