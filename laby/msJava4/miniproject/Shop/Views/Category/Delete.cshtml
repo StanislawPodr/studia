@@ -1,0 +1,33 @@
+@model Category
+
+@{
+    ViewData["Title"] = "Usuń kategorię";
+}
+
+<h1>Usuń kategorię</h1>
+
+<h3>Czy na pewno chcesz usunąć tę kategorię?</h3>
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+@if (Model.Articles.Count > 0)
+{
+    <div class="alert alert-warning">
+        Ta kategoria ma przypisane towary (@Model.Articles.Count). Nie można jej usunąć,
+        dopóki towary nie zostaną przeniesione do innej kategorii lub usunięte.
+    </div>
+}
+
+<dl class="row">
+    <dt class="col-sm-2">@Html.DisplayNameFor(model => model.Name)</dt>
+    <dd class="col-sm-10">@Html.DisplayFor(model => model.Name)</dd>
+
+    <dt class="col-sm-2">@Html.DisplayNameFor(model => model.Articles)</dt>
+    <dd class="col-sm-10">@Model.Articles.Count</dd>
+</dl>
+
+<form asp-action="Delete" asp-route-id="@Model.Id">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Usuń</button>
+    <a asp-action="Index" class="btn btn-secondary">Anuluj</a>
+</form>

@@ -1,13 +1,20 @@
+using Microsoft.EntityFrameworkCore;
 using Shop.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
-builder.Services.AddSingleton<IArticleContext, MockArticleContextList>();
-// builder.Services.AddSingleton<IArticleContext, MockArticleContextMap>();
+builder.Services.AddDbContext<ShopContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("ShopContext") ?? "Data Source=shop.db"));
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider.GetRequiredService<ShopContext>();
+    context.Database.Migrate();
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

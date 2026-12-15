@@ -1,28 +1,39 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 using Shop.Data;
-using Shop.Models.ViewModels;
+using Shop.Models;
 
 namespace Shop.Controllers;
 
-public class ArticleController(IArticleContext articleContext) : Controller
+public class ArticleController(ShopContext context, IWebHostEnvironment environment) : Controller
 {
-    private readonly IArticleContext _articleContext = articleContext;
+    private const long MaxImageSize = 5 * 1024 * 1024;
+    private static readonly string[] AllowedImageExtensions = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
 
     // GET: Article
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
-        return View(_articleContext.GetArticles());
+        var articles = await context.Articles
+            .Include(a => a.Category)
+            .OrderBy(a => a.Name)
+            .ToListAsync();
+
+        return View(articles);
     }
 
-    // GET: Article/Details/{id}
-    public IActionResult Details(string? id)
+    // GET: Article/Details/5
+    public async Task<IActionResult> Details(int? id)
     {
-        if (string.IsNullOrEmpty(id))
+        if (id is null)
         {
             return NotFound();
         }
 
-        var article = _articleContext.GetArticle(id);
+        var article = await context.Articles
+            .Include(a => a.Category)
+            .FirstOrDefaultAsync(a => a.Id == id);
+
         if (article is null)
         {
             return NotFound();
@@ -32,80 +43,118 @@ public class ArticleController(IArticleContext articleContext) : Controller
     }
 
     // GET: Article/Create
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
-        return View(new ArticleModel());
+        await PopulateCategoriesAsync();
+        return View(new Article());
     }
 
     // POST: Article/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Create(ArticleModel article)
+    public async Task<IActionResult> Create(
+        [Bind("Name,Price,ExpireDate,CategoryId")] Article article,
+        IFormFile? imageFile)
     {
-        if (!string.IsNullOrWhiteSpace(article.Name) &&
-            _articleContext.GetArticle(article.Name) is not null)
+        if (await context.Articles.AnyAsync(a => a.Name == article.Name))
         {
             ModelState.AddModelError(nameof(article.Name), "Towar o tej nazwie już istnieje.");
         }
 
+        if (!await context.Categories.AnyAsync(c => c.Id == article.CategoryId))
+        {
+            ModelState.AddModelError(nameof(article.CategoryId), "Wybrana kategoria nie istnieje.");
+        }
+
+        ValidateImage(imageFile);
+
         if (!ModelState.IsValid)
         {
+            await PopulateCategoriesAsync(article.CategoryId);
             return View(article);
         }
 
-        _articleContext.AddArticle(article);
+        if (imageFile is { Length: > 0 })
+        {
+            article.FilePath = await SaveImageAsync(imageFile);
+        }
+
+        context.Articles.Add(article);
+        await context.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
     }
 
-    // GET: Article/Edit/{id}
-    public IActionResult Edit(string? id)
+    // GET: Article/Edit/5
+    public async Task<IActionResult> Edit(int? id)
     {
-        if (string.IsNullOrEmpty(id))
+        if (id is null)
         {
             return NotFound();
         }
 
-        var article = _articleContext.GetArticle(id);
+        var article = await context.Articles.FindAsync(id);
         if (article is null)
         {
             return NotFound();
         }
 
+        await PopulateCategoriesAsync(article.CategoryId);
         return View(article);
     }
 
-    // POST: Article/Edit/{id}
+    // POST: Article/Edit/5
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Edit(string id, ArticleModel article)
+    public async Task<IActionResult> Edit(
+        int id,
+        [Bind("Name,Price,ExpireDate,CategoryId")] Article article)
     {
-        if (_articleContext.GetArticle(id) is null)
+        var existingArticle = await context.Articles.FindAsync(id);
+        if (existingArticle is null)
         {
             return NotFound();
         }
 
-        // Nazwa jest kluczem towaru, więc nie można jej zmienić podczas edycji.
-        article.Name = id;
-        ModelState.Remove(nameof(article.Name));
+        if (await context.Articles.AnyAsync(a => a.Name == article.Name && a.Id != id))
+        {
+            ModelState.AddModelError(nameof(article.Name), "Towar o tej nazwie już istnieje.");
+        }
+
+        if (!await context.Categories.AnyAsync(c => c.Id == article.CategoryId))
+        {
+            ModelState.AddModelError(nameof(article.CategoryId), "Wybrana kategoria nie istnieje.");
+        }
 
         if (!ModelState.IsValid)
         {
+            article.Id = id;
+            article.FilePath = existingArticle.FilePath;
+            await PopulateCategoriesAsync(article.CategoryId);
             return View(article);
         }
 
-        _articleContext.UpdateArticle(article);
+        // Zdjęcie można dodać tylko przy tworzeniu towaru, dlatego zachowujemy dotychczasową ścieżkę.
+        existingArticle.Name = article.Name;
+        existingArticle.Price = article.Price;
+        existingArticle.ExpireDate = article.ExpireDate;
+        existingArticle.CategoryId = article.CategoryId;
+
+        await context.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
     }
 
-    // GET: Article/Delete/{id}
-    public IActionResult Delete(string? id)
+    // GET: Article/Delete/5
+    public async Task<IActionResult> Delete(int? id)
     {
-        if (string.IsNullOrEmpty(id))
+        if (id is null)
         {
             return NotFound();
         }
 
-        var article = _articleContext.GetArticle(id);
+        var article = await context.Articles
+            .Include(a => a.Category)
+            .FirstOrDefaultAsync(a => a.Id == id);
+
         if (article is null)
         {
             return NotFound();
@@ -114,12 +163,83 @@ public class ArticleController(IArticleContext articleContext) : Controller
         return View(article);
     }
 
-    // POST: Article/Delete/{id}
+    // POST: Article/Delete/5
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
-    public IActionResult DeleteConfirmed(string id)
+    public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        _articleContext.RemoveArticle(id);
+        var article = await context.Articles.FindAsync(id);
+        if (article is not null)
+        {
+            DeleteImageFile(article.FilePath);
+            context.Articles.Remove(article);
+            await context.SaveChangesAsync();
+        }
+
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task PopulateCategoriesAsync(object? selectedCategory = null)
+    {
+        var categories = await context.Categories.OrderBy(c => c.Name).ToListAsync();
+        ViewData["Categories"] = new SelectList(
+            categories,
+            nameof(Category.Id),
+            nameof(Category.Name),
+            selectedCategory);
+    }
+
+    private void ValidateImage(IFormFile? imageFile)
+    {
+        if (imageFile is null || imageFile.Length == 0)
+        {
+            return;
+        }
+
+        var extension = Path.GetExtension(imageFile.FileName).ToLowerInvariant();
+        if (!AllowedImageExtensions.Contains(extension))
+        {
+            ModelState.AddModelError(string.Empty, "Dozwolone formaty zdjęć: jpg, jpeg, png, gif, webp.");
+        }
+
+        if (imageFile.Length > MaxImageSize)
+        {
+            ModelState.AddModelError(string.Empty, "Zdjęcie nie może być większe niż 5 MB.");
+        }
+    }
+
+    private async Task<string> SaveImageAsync(IFormFile imageFile)
+    {
+        var picturesDirectory = Path.Combine(environment.WebRootPath, "pictures");
+        Directory.CreateDirectory(picturesDirectory);
+
+        var extension = Path.GetExtension(imageFile.FileName).ToLowerInvariant();
+        var fileName = $"{Guid.NewGuid():N}{extension}";
+        var filePath = Path.Combine(picturesDirectory, fileName);
+
+        await using var stream = new FileStream(filePath, FileMode.Create);
+        await imageFile.CopyToAsync(stream);
+
+        return $"/pictures/{fileName}";
+    }
+
+    private void DeleteImageFile(string? filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            return;
+        }
+
+        var fileName = Path.GetFileName(filePath);
+        if (string.IsNullOrWhiteSpace(fileName) || fileName == "default.jpg")
+        {
+            return;
+        }
+
+        var fullPath = Path.Combine(environment.WebRootPath, "pictures", fileName);
+        if (System.IO.File.Exists(fullPath))
+        {
+            System.IO.File.Delete(fullPath);
+        }
     }
 }

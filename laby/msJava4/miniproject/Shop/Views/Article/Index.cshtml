@@ -1,4 +1,4 @@
-@model IEnumerable<ArticleModel>
+@model IEnumerable<Article>
 
 @{
     ViewData["Title"] = "Towary";
@@ -13,10 +13,11 @@
 <table class="table table-striped align-middle">
     <thead>
         <tr>
+            <th>Zdjęcie</th>
             <th>@Html.DisplayNameFor(model => model.Name)</th>
             <th>@Html.DisplayNameFor(model => model.Price)</th>
             <th>@Html.DisplayNameFor(model => model.ExpireDate)</th>
-            <th>@Html.DisplayNameFor(model => model.ArticleCategory)</th>
+            <th>@Html.DisplayNameFor(model => model.Category)</th>
             <th></th>
         </tr>
     </thead>
@@ -24,14 +25,17 @@
         @foreach (var item in Model)
         {
             <tr>
+                <td>
+                    <img src="@item.ImagePath" alt="@item.Name" class="img-thumbnail article-thumbnail" />
+                </td>
                 <td>@Html.DisplayFor(modelItem => item.Name)</td>
                 <td>@Html.DisplayFor(modelItem => item.Price)</td>
                 <td>@Html.DisplayFor(modelItem => item.ExpireDate)</td>
-                <td>@Html.DisplayFor(modelItem => item.ArticleCategory)</td>
+                <td>@item.Category?.Name</td>
                 <td class="text-end text-nowrap">
-                    <a asp-action="Details" asp-route-id="@item.Name">Szczegóły</a> |
-                    <a asp-action="Edit" asp-route-id="@item.Name">Edytuj</a> |
-                    <a asp-action="Delete" asp-route-id="@item.Name">Usuń</a>
+                    <a asp-action="Details" asp-route-id="@item.Id">Szczegóły</a> |
+                    <a asp-action="Edit" asp-route-id="@item.Id">Edytuj</a> |
+                    <a asp-action="Delete" asp-route-id="@item.Id">Usuń</a>
                 </td>
             </tr>
         }

@@ -1,2 +1,11 @@
 bin/
 obj/
+
+# Lokalna baza danych
+miniproject/Shop/shop.db
+miniproject/Shop/shop.db-shm
+miniproject/Shop/shop.db-wal
+
+# Zdjęcia dodane przez użytkownika (domyślne zdjęcie pozostaje w repozytorium)
+miniproject/Shop/wwwroot/pictures/*
+!miniproject/Shop/wwwroot/pictures/default.jpg

@@ -1,4 +1,4 @@
-@model ArticleModel
+@model Article
 
 @{
     ViewData["Title"] = "Edytuj towar";
@@ -8,19 +8,19 @@
 
 <div class="row">
     <div class="col-md-6">
-        <form asp-action="Edit" asp-route-id="@Model.Name">
+        <form asp-action="Edit" asp-route-id="@Model.Id">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
             <div class="mb-3">
                 <label asp-for="Name" class="form-label"></label>
-                <input asp-for="Name" class="form-control" readonly />
-                <div class="form-text">Nazwa towaru jest kluczem i nie może zostać zmieniona.</div>
+                <input asp-for="Name" class="form-control" />
                 <span asp-validation-for="Name" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="Price" class="form-label"></label>
-                <input asp-for="Price" class="form-control" />
+                <input asp-for="Price" type="number" step="0.01" min="0" class="form-control" />
+                <div class="form-text">Podaj cenę w złotych, np. 3.99.</div>
                 <span asp-validation-for="Price" class="text-danger"></span>
             </div>
 
@@ -31,10 +31,17 @@
             </div>
 
             <div class="mb-3">
-                <label asp-for="ArticleCategory" class="form-label"></label>
-                <select asp-for="ArticleCategory" class="form-select"
-                        asp-items="Html.GetEnumSelectList<ArticleModel.Category>()"></select>
-                <span asp-validation-for="ArticleCategory" class="text-danger"></span>
+                <label asp-for="CategoryId" class="form-label"></label>
+                <select asp-for="CategoryId" class="form-select" asp-items="ViewBag.Categories"></select>
+                <span asp-validation-for="CategoryId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Zdjęcie</label>
+                <div>
+                    <img src="@Model.ImagePath" alt="@Model.Name" class="img-fluid rounded" />
+                </div>
+                <div class="form-text">Zdjęcia nie można zmienić podczas edycji.</div>
             </div>
 
             <button type="submit" class="btn btn-primary">Zapisz</button>
