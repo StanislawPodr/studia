@@ -51,6 +51,9 @@ else
                     <td class="text-end text-nowrap">
                         <a asp-action="Details" asp-route-id="@item.Id" asp-route-categoryId="@categoryId">Szczegóły</a>
                     </td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="AddToCart" asp-route-id="@item.Id">Dodaj do koszyka</a>
+                    </td>
                 </tr>
             }
         </tbody>

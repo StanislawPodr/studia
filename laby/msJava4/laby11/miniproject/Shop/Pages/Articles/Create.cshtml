@@ -1,0 +1,54 @@
+@page "/Article/Create"
+@model Shop.Pages.Articles.CreateModel
+
+@{
+    ViewData["Title"] = "Dodaj towar";
+}
+
+<h1>Dodaj towar</h1>
+
+<div class="row">
+    <div class="col-md-6">
+        <form method="post" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Article.Name" class="form-label"></label>
+                <input asp-for="Article.Name" class="form-control" />
+                <span asp-validation-for="Article.Name" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Article.Price" class="form-label"></label>
+                <input asp-for="Article.Price" type="number" step="0.01" min="0" class="form-control" />
+                <div class="form-text">Podaj cenę w złotych, np. 3.99.</div>
+                <span asp-validation-for="Article.Price" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Article.ExpireDate" class="form-label"></label>
+                <input asp-for="Article.ExpireDate" class="form-control" />
+                <span asp-validation-for="Article.ExpireDate" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Article.CategoryId" class="form-label"></label>
+                <select asp-for="Article.CategoryId" class="form-select" asp-items="Model.Categories"></select>
+                <span asp-validation-for="Article.CategoryId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ImageFile" class="form-label">Zdjęcie (opcjonalne)</label>
+                <input asp-for="ImageFile" type="file" class="form-control" accept="image/*" />
+                <div class="form-text">Dozwolone formaty: jpg, jpeg, png, gif, webp. Maksymalny rozmiar: 5 MB.</div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Dodaj</button>
+            <a asp-page="./Index" class="btn btn-secondary">Anuluj</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}
